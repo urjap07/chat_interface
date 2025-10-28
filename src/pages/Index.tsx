@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Send } from "lucide-react";
+import { Loader2, Send, Paperclip } from "lucide-react";
 import ChatMessage from "@/components/ChatMessage";
 import { toast } from "@/hooks/use-toast";
 
@@ -16,7 +16,9 @@ const Index = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -26,29 +28,52 @@ const Index = () => {
     scrollToBottom();
   }, [messages]);
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type === "application/pdf") {
+      setSelectedFile(file);
+      toast({
+        title: "File selected",
+        description: file.name,
+      });
+    } else {
+      toast({
+        title: "Invalid file",
+        description: "Please select a PDF file",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !selectedFile) || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: input,
+      text: selectedFile ? `${input}\n[Attached: ${selectedFile.name}]` : input,
       isUser: true,
       timestamp: new Date(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
+    const messageText = input;
+    const file = selectedFile;
     setInput("");
+    setSelectedFile(null);
     setIsLoading(true);
 
     try {
+      const formData = new FormData();
+      formData.append("message", messageText);
+      if (file) {
+        formData.append("file", file);
+      }
+
       const response = await fetch(
         "http://localhost:5678/webhook-test/885eed84-043e-49c1-a6ef-de1b85104626",
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ message: input }),
+          body: formData,
         }
       );
 
@@ -118,7 +143,34 @@ const Index = () => {
 
         {/* Input Area */}
         <div className="bg-card rounded-3xl shadow-2xl p-4 border border-border/50 backdrop-blur-sm">
+          {selectedFile && (
+            <div className="mb-2 px-2 py-1 bg-muted/50 rounded-full text-xs text-muted-foreground flex items-center justify-between">
+              <span>📄 {selectedFile.name}</span>
+              <button
+                onClick={() => setSelectedFile(null)}
+                className="ml-2 hover:text-foreground"
+              >
+                ✕
+              </button>
+            </div>
+          )}
           <div className="flex gap-2 items-center">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/pdf"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+            <Button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isLoading}
+              size="icon"
+              variant="ghost"
+              className="rounded-full h-12 w-12 hover:bg-muted/50"
+            >
+              <Paperclip className="h-5 w-5" />
+            </Button>
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -129,7 +181,7 @@ const Index = () => {
             />
             <Button
               onClick={handleSend}
-              disabled={isLoading || !input.trim()}
+              disabled={isLoading || (!input.trim() && !selectedFile)}
               size="icon"
               className="rounded-full h-12 w-12 bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-opacity shadow-lg"
             >
