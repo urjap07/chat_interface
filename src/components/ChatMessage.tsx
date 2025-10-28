@@ -22,7 +22,7 @@ const ChatMessage = ({ message, isUser, timestamp }: ChatMessageProps) => {
             : "bg-card text-card-foreground border border-border"
         )}
       >
-        <p className="text-sm leading-relaxed">{message}</p>
+        <p className="text-sm leading-relaxed whitespace-pre-wrap">{message}</p>
         <span className={cn(
           "text-xs mt-1 block opacity-70",
           isUser ? "text-primary-foreground" : "text-muted-foreground"

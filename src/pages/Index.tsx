@@ -59,7 +59,7 @@ const Index = () => {
       const data = await response.json();
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: data.message || JSON.stringify(data),
+        text: data.output || data.message || JSON.stringify(data),
         isUser: false,
         timestamp: new Date(),
       };
