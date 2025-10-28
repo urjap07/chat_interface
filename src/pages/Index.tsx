@@ -175,7 +175,7 @@ const Index = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Ask Lovable to create a prototype..."
+              placeholder="Ask anything..."
               className="flex-1 border-0 bg-muted/30 focus-visible:ring-2 focus-visible:ring-primary rounded-full px-6 py-6 text-base"
               disabled={isLoading}
             />
